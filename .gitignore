@@ -1,0 +1,13 @@
+# Claude Code
+.claude/
+
+# Playwright MCP
+.playwright-mcp/
+screenshots/
+
+# Dependencies
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

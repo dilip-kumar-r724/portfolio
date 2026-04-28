@@ -1,0 +1,1611 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Portfolio — Digital Product Designer</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap");
+
+      :root {
+        --red: #e02020;
+        --red-glow: #ff3333;
+        --red-dim: #8b0000;
+        --black: #050505;
+        --dark: #0d0d0d;
+        --panel-bg: rgba(8, 0, 0, 0.85);
+        --border: rgba(224, 32, 32, 0.4);
+        --text: #f0e0e0;
+        --text-dim: #a08080;
+        --glow:
+          0 0 20px rgba(224, 32, 32, 0.6), 0 0 40px rgba(224, 32, 32, 0.3);
+        --glow-soft: 0 0 10px rgba(224, 32, 32, 0.4);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--black);
+        font-family: "Rajdhani", sans-serif;
+        color: var(--text);
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+        cursor: default;
+      }
+
+      /* ── CANVAS ── */
+      #bg-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+
+      /* ── MAIN SCENE ── */
+      #scene {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1200px;
+      }
+
+      /* ── STAGE ── */
+      #stage-wrapper {
+        position: relative;
+        width: 620px;
+        height: 620px;
+        transform-style: preserve-3d;
+      }
+
+      #stage {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 400px;
+        height: 75px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse, #1a0000 0%, #0a0000 70%);
+        border: 1px solid var(--border);
+        box-shadow:
+          0 0 60px rgba(224, 32, 32, 0.5),
+          0 0 120px rgba(224, 32, 32, 0.2),
+          inset 0 0 30px rgba(224, 32, 32, 0.1);
+        overflow: hidden;
+      }
+
+      #stage::before {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 10%;
+        right: 10%;
+        height: 3px;
+        background: var(--red-glow);
+        border-radius: 50%;
+        box-shadow:
+          0 0 20px var(--red-glow),
+          0 0 40px var(--red);
+        animation: stagePulse 2s ease-in-out infinite;
+      }
+
+      @keyframes stagePulse {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow:
+            0 0 20px var(--red-glow),
+            0 0 40px var(--red);
+        }
+        50% {
+          opacity: 0.6;
+          box-shadow: 0 0 10px var(--red-glow);
+        }
+      }
+
+      /* ── AVATAR ── */
+      #avatar {
+        position: absolute;
+        bottom: -80px;
+        left: 50%;
+        transform: translateX(-50%) translateZ(20px);
+        width: 360px;
+        height: 700px;
+        z-index: 10;
+        filter: drop-shadow(0 0 20px rgba(224, 32, 32, 0.6));
+      }
+
+      #avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        border-radius: 4px;
+        mix-blend-mode: lighten;
+      }
+
+      #avatar-glow {
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 160px;
+        height: 20px;
+        background: radial-gradient(
+          ellipse,
+          rgba(224, 32, 32, 0.8) 0%,
+          transparent 70%
+        );
+        filter: blur(6px);
+        animation: glowPulse 2s ease-in-out infinite;
+      }
+
+      @keyframes glowPulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: translateX(-50%) scaleX(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: translateX(-50%) scaleX(0.8);
+        }
+      }
+
+      /* ── ORBIT RING ── */
+      #orbit-ring {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        width: 580px;
+        height: 580px;
+        transform: translate(-50%, -50%);
+        border: 1px solid rgba(224, 32, 32, 0.2);
+        border-radius: 50%;
+        animation: orbitSpin 30s linear infinite;
+        pointer-events: none;
+      }
+
+      @keyframes orbitSpin {
+        from {
+          transform: translate(-50%, -50%) rotateZ(0deg);
+        }
+        to {
+          transform: translate(-50%, -50%) rotateZ(360deg);
+        }
+      }
+
+      /* ── ORB CONTAINER (3D horizontal plane) ── */
+      #orb-container {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        transform: translate(-50%, -50%);
+        transform-style: preserve-3d;
+        z-index: 15;
+      }
+
+      /* ── PROJECT CARDS ── */
+      .proj-orb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 160px;
+        height: 100px;
+        margin-left: -80px;
+        margin-top: -50px;
+        cursor: pointer;
+        transform-style: preserve-3d;
+      }
+
+      .card-inner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        border-radius: 5px;
+        pointer-events: none;
+        user-select: none;
+      }
+
+      .card-inner {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          160deg,
+          rgba(25, 0, 0, 0.95) 0%,
+          rgba(8, 0, 0, 0.98) 100%
+        );
+        border: 1px solid rgba(224, 32, 32, 0.4);
+        border-radius: 6px;
+        box-shadow:
+          0 0 15px rgba(224, 32, 32, 0.3),
+          inset 0 0 20px rgba(224, 32, 32, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        overflow: hidden;
+        transition:
+          transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+          border-color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+
+      .card-inner:hover {
+        border-color: var(--red-glow);
+        box-shadow:
+          0 0 25px rgba(255, 50, 50, 0.6),
+          0 0 50px rgba(224, 32, 32, 0.3);
+      }
+
+      .card-inner:focus-visible {
+        outline: 2px solid var(--red-glow);
+        outline-offset: 3px;
+        border-color: var(--red-glow);
+      }
+
+      .proj-orb.selected .card-inner {
+        transform: translateZ(130px) scale(1.05);
+        border-color: var(--red-glow);
+        box-shadow:
+          0 0 50px rgba(255, 50, 50, 0.9),
+          0 0 100px rgba(224, 32, 32, 0.6),
+          inset 0 0 20px rgba(255, 50, 50, 0.15);
+      }
+
+      #orbit-ring.paused {
+        animation-play-state: paused;
+      }
+
+      /* ── PANELS ── */
+      .panel {
+        position: fixed;
+        background: var(--panel-bg);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+        border-radius: 4px;
+        padding: 20px;
+        z-index: 20;
+        box-shadow:
+          var(--glow-soft),
+          inset 0 0 40px rgba(224, 32, 32, 0.05);
+      }
+
+      .panel-header {
+        font-family: "Orbitron", sans-serif;
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: var(--red-glow);
+        text-transform: uppercase;
+        margin-bottom: 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .panel-header::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--red-glow);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--red-glow);
+        animation: blink 1.5s ease-in-out infinite;
+        flex-shrink: 0;
+      }
+
+      /* ── INTRO PANEL ── */
+      #intro-panel {
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 250px;
+        animation: slideInLeft 0.8s ease 0.3s both;
+      }
+
+      @keyframes slideInLeft {
+        from {
+          opacity: 0;
+          transform: translateY(-50%) translateX(-30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(-50%) translateX(0);
+        }
+      }
+
+      .avatar-circle {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: 2px solid var(--red);
+        box-shadow: 0 0 15px rgba(224, 32, 32, 0.5);
+        overflow: hidden;
+        margin: 0 auto 12px;
+      }
+
+      .avatar-circle img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+      }
+
+      .user-name {
+        font-family: "Orbitron", sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+        color: #fff;
+        text-align: center;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+      }
+
+      .user-title {
+        font-size: 12px;
+        color: var(--red-glow);
+        text-align: center;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      .bio-text {
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.5;
+        margin-bottom: 12px;
+        text-align: center;
+      }
+
+      .highlights {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .highlight-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--text);
+      }
+
+      .highlight-item .val {
+        font-family: "Orbitron", sans-serif;
+        font-size: 15px;
+        color: var(--red-glow);
+        font-weight: 700;
+        min-width: 36px;
+      }
+
+      /* ── PROJECT DETAIL PANEL ── */
+      #detail-panel {
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 270px;
+        animation: slideInRight 0.8s ease 0.5s both;
+        transition: opacity 0.3s;
+      }
+
+      @keyframes slideInRight {
+        from {
+          opacity: 0;
+          transform: translateY(-50%) translateX(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(-50%) translateX(0);
+        }
+      }
+
+      .proj-thumb {
+        width: 100%;
+        height: 100px;
+        background: linear-gradient(
+          135deg,
+          #1a0000 0%,
+          #2d0000 50%,
+          #0d0000 100%
+        );
+        border-radius: 3px;
+        margin-bottom: 12px;
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .proj-thumb::after {
+        content: "PREVIEW";
+        position: absolute;
+        bottom: 4px;
+        right: 6px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 8px;
+        color: var(--red-glow);
+        opacity: 0.6;
+      }
+
+      .proj-name {
+        font-family: "Orbitron", sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        color: #fff;
+        margin-bottom: 6px;
+        letter-spacing: 1px;
+      }
+
+      .proj-desc {
+        font-size: 12px;
+        color: var(--text-dim);
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+
+      .proj-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 12px;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        border-bottom: 1px solid rgba(224, 32, 32, 0.1);
+        padding-bottom: 4px;
+      }
+
+      .meta-label {
+        color: var(--red-glow);
+        font-family: "Share Tech Mono", monospace;
+      }
+      .meta-val {
+        color: var(--text);
+      }
+
+      .btn-view {
+        width: 100%;
+        padding: 8px;
+        background: linear-gradient(135deg, #8b0000, #e02020);
+        border: none;
+        border-radius: 3px;
+        color: #fff;
+        font-family: "Orbitron", sans-serif;
+        font-size: 10px;
+        letter-spacing: 2px;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition:
+          background 0.3s,
+          box-shadow 0.3s,
+          transform 0.3s;
+        box-shadow: 0 0 15px rgba(224, 32, 32, 0.4);
+      }
+
+      .btn-view:hover {
+        background: linear-gradient(135deg, #e02020, #ff4444);
+        box-shadow: 0 0 30px rgba(224, 32, 32, 0.7);
+        transform: translateY(-1px);
+      }
+
+      /* ── MODAL ── */
+      #modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 100;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(14px);
+      }
+
+      #modal-overlay.active {
+        display: flex;
+      }
+
+      #modal {
+        width: 640px;
+        max-width: 95vw;
+        background: var(--panel-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: var(--glow);
+        animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        max-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      @keyframes modalIn {
+        from {
+          opacity: 0;
+          transform: scale(0.88) translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      /* sticky header — close button never scrolls away */
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        border-bottom: 1px solid rgba(224, 32, 32, 0.2);
+        flex-shrink: 0;
+      }
+
+      .modal-close {
+        width: 36px;
+        height: 36px;
+        background: rgba(224, 32, 32, 0.15);
+        border: 1px solid rgba(224, 32, 32, 0.4);
+        border-radius: 50%;
+        color: var(--red-glow);
+        font-size: 15px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+
+      .modal-close:hover {
+        background: var(--red);
+        color: #fff;
+        transform: scale(1.1) rotate(90deg);
+      }
+
+      /* scrollable body */
+      .modal-body {
+        overflow-y: auto;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* hero banner with overlaid title */
+      .modal-hero {
+        width: 100%;
+        height: 200px;
+        background: linear-gradient(135deg, #1a0000, #3d0000, #0d0000);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 68px;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+
+      .modal-hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(224, 32, 32, 0.03) 2px,
+          rgba(224, 32, 32, 0.03) 4px
+        );
+      }
+
+      .modal-hero-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 24px 28px 16px;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+      }
+
+      .modal-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 2px;
+        margin-bottom: 5px;
+      }
+
+      .modal-subtitle {
+        font-size: 11px;
+        color: var(--red-glow);
+        letter-spacing: 3px;
+        text-transform: uppercase;
+      }
+
+      .modal-content {
+        padding: 24px 28px;
+        flex: 1;
+      }
+
+      .modal-desc {
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.75;
+        margin-bottom: 22px;
+      }
+
+      .modal-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+
+      .modal-meta-card {
+        background: rgba(224, 32, 32, 0.05);
+        border: 1px solid rgba(224, 32, 32, 0.2);
+        border-radius: 4px;
+        padding: 12px 14px;
+      }
+
+      .modal-meta-card .label {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 10px;
+        color: var(--red-glow);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+
+      .modal-meta-card .value {
+        font-size: 14px;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+
+      .tag {
+        padding: 5px 14px;
+        background: rgba(224, 32, 32, 0.1);
+        border: 1px solid rgba(224, 32, 32, 0.3);
+        border-radius: 20px;
+        font-size: 11px;
+        color: var(--red-glow);
+        font-family: "Share Tech Mono", monospace;
+        letter-spacing: 0.5px;
+      }
+
+      /* ── HUD DECORATIONS ── */
+      .hud-corner {
+        position: fixed;
+        width: 40px;
+        height: 40px;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .hud-corner.tl {
+        top: 16px;
+        left: 16px;
+        border-top: 2px solid var(--red-glow);
+        border-left: 2px solid var(--red-glow);
+      }
+      .hud-corner.tr {
+        top: 16px;
+        right: 16px;
+        border-top: 2px solid var(--red-glow);
+        border-right: 2px solid var(--red-glow);
+      }
+      .hud-corner.bl {
+        bottom: 16px;
+        left: 16px;
+        border-bottom: 2px solid var(--red-glow);
+        border-left: 2px solid var(--red-glow);
+      }
+      .hud-corner.br {
+        bottom: 16px;
+        right: 16px;
+        border-bottom: 2px solid var(--red-glow);
+        border-right: 2px solid var(--red-glow);
+      }
+
+      .scan-line {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(224, 32, 32, 0.6),
+          transparent
+        );
+        z-index: 4;
+        animation: scanDown 6s linear infinite;
+        pointer-events: none;
+      }
+
+      @keyframes scanDown {
+        0% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        90% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(100vh);
+          opacity: 0;
+        }
+      }
+
+      #top-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 60px;
+        background: linear-gradient(180deg, rgba(5, 0, 0, 0.9), transparent);
+        z-index: 15;
+        pointer-events: none;
+      }
+
+      .top-label {
+        font-family: "Orbitron", sans-serif;
+        font-size: 11px;
+        letter-spacing: 4px;
+        color: var(--red-glow);
+        text-transform: uppercase;
+        text-shadow: 0 0 10px var(--red-glow);
+      }
+
+      .top-sys {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 9px;
+        color: var(--text-dim);
+      }
+
+      /* ── SCROLLBAR ── */
+      ::-webkit-scrollbar {
+        width: 4px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0d0000;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--red-dim);
+        border-radius: 2px;
+      }
+
+      /* ── TOAST ── */
+      #toast {
+        position: fixed;
+        top: 50px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-10px);
+        background: rgba(0, 200, 100, 0.15);
+        border: 1px solid rgba(0, 200, 100, 0.4);
+        border-radius: 4px;
+        padding: 10px 20px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 11px;
+        color: #00ff88;
+        z-index: 200;
+        opacity: 0;
+        transition:
+          opacity 0.4s,
+          transform 0.4s;
+        pointer-events: none;
+      }
+
+      #toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ══════════════════════════════════════
+     MOBILE RESPONSIVE — max 768px
+  ══════════════════════════════════════ */
+      @media (max-width: 768px) {
+        body {
+          overflow-y: auto;
+          overflow-x: hidden;
+          height: auto;
+          min-height: 100vh;
+          padding-bottom: 70px;
+        }
+
+        /* ── TOP BAR ── */
+        #top-bar {
+          padding: 0 16px;
+        }
+        .top-label {
+          font-size: 7px;
+          letter-spacing: 1.5px;
+        }
+        .top-sys {
+          display: none;
+        }
+
+        /* ── HUD CORNERS ── */
+        .hud-corner {
+          width: 20px;
+          height: 20px;
+        }
+
+        /* ── SCENE: stack vertically ── */
+        #scene {
+          position: relative;
+          height: auto;
+          flex-direction: column;
+          padding: 50px 12px 0;
+          perspective: none;
+          overflow: visible;
+        }
+
+        /* ── STAGE WRAPPER ── */
+        #stage-wrapper {
+          width: 360px;
+          height: 360px;
+          margin: 0 auto;
+          flex-shrink: 0;
+        }
+
+        /* ── ORBIT RING ── */
+        #orbit-ring {
+          width: 340px;
+          height: 340px;
+        }
+
+        /* ── AVATAR ── */
+        #avatar {
+          width: 110px;
+          height: 170px;
+          bottom: 18px;
+        }
+
+        #avatar-glow {
+          width: 100px;
+        }
+
+        /* ── STAGE DISK ── */
+        #stage {
+          width: 250px;
+          height: 50px;
+          bottom: -18px;
+        }
+
+        /* ── SIDE PANELS: go below stage ── */
+        #intro-panel,
+        #detail-panel {
+          position: relative;
+          top: auto;
+          left: auto;
+          right: auto;
+          transform: none !important;
+          width: calc(100% - 24px);
+          max-width: 420px;
+          margin: 12px auto 0;
+          animation: none !important;
+        }
+
+        /* ── INTRO PANEL LAYOUT ── */
+        .avatar-circle {
+          width: 50px;
+          height: 50px;
+        }
+        .user-name {
+          font-size: 11px;
+        }
+        .user-title {
+          font-size: 9px;
+        }
+        .bio-text {
+          font-size: 10px;
+        }
+        .highlights {
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .highlight-item {
+          font-size: 9px;
+        }
+        .highlight-item .val {
+          font-size: 11px;
+        }
+
+        /* ── DETAIL PANEL ── */
+        .proj-thumb {
+          height: 80px;
+          font-size: 28px;
+        }
+        .proj-name {
+          font-size: 10px;
+        }
+        .proj-desc {
+          font-size: 9px;
+        }
+        .meta-row {
+          font-size: 8px;
+        }
+        .btn-view {
+          font-size: 8px;
+          padding: 7px;
+        }
+
+        /* ── MODALS ── */
+        #modal {
+          width: 95vw;
+        }
+        .modal-header {
+          padding: 12px 16px;
+        }
+        .modal-hero {
+          height: 140px;
+          font-size: 44px;
+        }
+        .modal-hero-overlay {
+          padding: 16px 16px 12px;
+        }
+        .modal-title {
+          font-size: 15px;
+        }
+        .modal-content {
+          padding: 16px;
+        }
+        .modal-grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        /* ── PANEL HEADER ── */
+        .panel-header {
+          font-size: 8px;
+          letter-spacing: 2px;
+        }
+        .panel {
+          padding: 14px;
+        }
+      }
+
+      /* ══════════════════════════════════════
+     SMALL MOBILE — max 420px
+  ══════════════════════════════════════ */
+      @media (max-width: 420px) {
+        #stage-wrapper {
+          width: 280px;
+          height: 280px;
+        }
+        #orbit-ring {
+          width: 260px;
+          height: 260px;
+        }
+        #avatar {
+          width: 96px;
+          height: 150px;
+          bottom: 16px;
+        }
+        #stage {
+          width: 180px;
+          height: 36px;
+        }
+
+        .proj-orb {
+          width: 110px;
+          height: 70px;
+          margin-left: -55px;
+          margin-top: -35px;
+        }
+        .card-inner {
+          font-size: 22px;
+        }
+
+        .user-name {
+          font-size: 10px;
+        }
+        .highlights {
+          gap: 6px;
+        }
+        .highlight-item .val {
+          font-size: 10px;
+        }
+
+        .top-label {
+          font-size: 6px;
+          letter-spacing: 1px;
+        }
+      }
+
+      /* ══════════════════════════════════════
+     MOBILE LANDSCAPE
+  ══════════════════════════════════════ */
+      @media (max-width: 900px) and (orientation: landscape) {
+        #scene {
+          padding-top: 44px;
+          flex-direction: row;
+          align-items: flex-start;
+          gap: 10px;
+          overflow-x: hidden;
+        }
+        #stage-wrapper {
+          width: 260px;
+          height: 260px;
+          flex-shrink: 0;
+        }
+        #intro-panel {
+          margin: 44px 0 0;
+          width: 180px;
+          padding: 10px;
+        }
+        #detail-panel {
+          margin: 44px 0 0;
+          width: 180px;
+          padding: 10px;
+        }
+        #avatar {
+          width: 90px;
+          height: 140px;
+        }
+        #stage {
+          width: 160px;
+        }
+        .avatar-circle {
+          width: 40px;
+          height: 40px;
+        }
+        .user-name {
+          font-size: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- HUD Elements -->
+    <div class="hud-corner tl"></div>
+    <div class="hud-corner tr"></div>
+    <div class="hud-corner bl"></div>
+    <div class="hud-corner br"></div>
+    <div class="scan-line"></div>
+
+    <div id="top-bar">
+      <span class="top-label">R.DILIP KUMAR — UI/UX</span>
+      <span class="top-sys" id="clock-display">LOADING…</span>
+      <span class="top-label">v2.0.25</span>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast">✓ PROJECT UPLOADED TO CLOUD DB</div>
+
+    <!-- Introduction Panel -->
+    <div class="panel" id="intro-panel">
+      <div class="panel-header">Portfolio Introduction</div>
+      <div class="avatar-circle">
+        <img src="avatar.png" alt="avatar" id="intro-avatar" />
+      </div>
+      <div class="user-name" id="display-name">R.DILIP KUMAR</div>
+      <div class="user-title">UI / UX Designer</div>
+      <div class="bio-text">
+        Creative & detail-oriented designer passionate about crafting intuitive,
+        visually engaging digital experiences through research, wireframing &
+        prototyping.
+      </div>
+      <div class="highlights">
+        <div class="highlight-item">
+          <span class="val">6+</span> Software Skills
+        </div>
+        <div class="highlight-item">
+          <span class="val">B.Sc</span> Media Technology
+        </div>
+        <div class="highlight-item">
+          <span class="val">ICAT</span> Design College
+        </div>
+        <div class="highlight-item">
+          <span class="val">360°</span> Design Thinking
+        </div>
+      </div>
+      <div
+        style="
+          margin-top: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        "
+      >
+        <a
+          href="https://www.behance.net/dilipkumarr7373"
+          target="_blank"
+          style="
+            font-family: &quot;Share Tech Mono&quot;, monospace;
+            font-size: 11px;
+            color: var(--red-glow);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          "
+        >
+          <span style="opacity: 0.6">Be</span> behance.net/dilipkumarr7373
+        </a>
+        <a
+          href="https://www.linkedin.com/in/dilipkumar-r-6595b2310/"
+          target="_blank"
+          style="
+            font-family: &quot;Share Tech Mono&quot;, monospace;
+            font-size: 11px;
+            color: var(--red-glow);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          "
+        >
+          <span style="opacity: 0.6">in</span> linkedin/dilipkumar-r
+        </a>
+        <span
+          style="
+            font-family: &quot;Share Tech Mono&quot;, monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          "
+        >
+          <span style="opacity: 0.6">✉</span> dilipdj247@gmail.com
+        </span>
+      </div>
+    </div>
+
+    <!-- Project Detail Panel -->
+    <div class="panel" id="detail-panel">
+      <div class="panel-header">Project Details</div>
+      <div class="proj-thumb" id="detail-thumb">🏙️</div>
+      <div class="proj-name" id="detail-name">SMART HOME UX</div>
+      <div class="proj-desc" id="detail-desc">
+        An immersive smart home control interface with voice and gesture
+        integration.
+      </div>
+      <div class="proj-meta">
+        <div class="meta-row">
+          <span class="meta-label">CATEGORY</span
+          ><span class="meta-val" id="detail-cat">UX/UI Design</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">CLIENT</span
+          ><span class="meta-val" id="detail-client">Tech Corp</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">COMPLETED</span
+          ><span class="meta-val" id="detail-date">Nov 2023</span>
+        </div>
+      </div>
+      <button class="btn-view" id="view-full-btn">VIEW FULL PROJECT ▶</button>
+    </div>
+
+    <!-- Main Scene -->
+    <div id="scene">
+      <div id="stage-wrapper">
+        <!-- Orbit Ring -->
+        <div id="orbit-ring"></div>
+
+        <!-- Project Orbs -->
+        <div id="orb-container"></div>
+
+        <!-- Avatar on stage -->
+        <div id="avatar">
+          <img src="avatar.png" alt="user" id="main-avatar" />
+          <div id="avatar-glow"></div>
+        </div>
+        <div id="stage"></div>
+      </div>
+    </div>
+
+    <!-- Project Modal -->
+    <div id="modal-overlay" onclick="closeModal(event)">
+      <div id="modal">
+        <div class="modal-header">
+          <span class="panel-header" style="margin-bottom: 0"
+            >◆ PROJECT DETAILS</span
+          >
+          <button
+            class="modal-close"
+            aria-label="Close project details"
+            onclick="
+              document
+                .getElementById('modal-overlay')
+                .classList.remove('active')
+            "
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-hero" id="modal-hero">
+            <span id="modal-hero-icon">🏙️</span>
+            <div class="modal-hero-overlay">
+              <div class="modal-title" id="modal-title">PROJECT NAME</div>
+              <div class="modal-subtitle" id="modal-subtitle">
+                UX/UI Design • Tech Corp
+              </div>
+            </div>
+          </div>
+          <div class="modal-content">
+            <div class="modal-desc" id="modal-desc">
+              Full project description here.
+            </div>
+            <div class="modal-grid" id="modal-grid"></div>
+            <div class="tag-list" id="modal-tags"></div>
+            <button class="btn-view">VISIT LIVE PROJECT ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ── DATA ──
+      const PROJECTS = [
+        {
+          id: 1,
+          name: "Sports Hive",
+          icon: "🏆",
+          thumb: "projects/sports-hive/thumbnail.jpeg",
+          cat: "Mobile App UX",
+          client: "ICAT Final Year Project",
+          date: "2023–Present",
+          desc: "Sport Hive – Day to Day Drills Track is a futuristic sports training and tournament management mobile app for the Indian sports ecosystem. Brings players, coaches, institutions and organizers onto a single platform with AI-driven analytics, real-time scoring and smart dashboards.",
+          tags: [
+            "Figma",
+            "UI/UX",
+            "AI Analytics",
+            "Mobile Design",
+            "Sports Tech",
+          ],
+        },
+        {
+          id: 2,
+          name: "Aura Blooms",
+          icon: "🌸",
+          thumb: "projects/aura-blooms/thumbnail.jpeg",
+          cat: "UI / UX Design",
+          client: "Personal Project",
+          date: "2024",
+          desc: "A nature-inspired UI/UX project exploring soft aesthetics, botanical motifs, and calming user experiences. Focused on accessibility, visual hierarchy, and emotive design.",
+          tags: ["UI Design", "Figma", "Branding", "Visual Design"],
+        },
+      ];
+
+      let currentProject = PROJECTS[0];
+
+      // ── BACKGROUND CANVAS ──
+      const canvas = document.getElementById("bg-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      for (let i = 0; i < 120; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          a: Math.random(),
+        });
+      }
+
+      function drawBg() {
+        ctx.fillStyle = "rgba(5,0,0,0.85)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Grid lines
+        ctx.strokeStyle = "rgba(224,32,32,0.04)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 60) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 60) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+
+        // Particles
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
+          p.a += 0.01;
+          const alpha = (Math.sin(p.a) * 0.4 + 0.5) * 0.7;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224,32,32,${alpha})`;
+          ctx.fill();
+        });
+
+        requestAnimationFrame(drawBg);
+      }
+      drawBg();
+
+      // ── ORB PLACEMENT ──
+      function buildOrbs() {
+        const container = document.getElementById("orb-container");
+        const isMobile = window.innerWidth <= 420;
+        const isTablet = window.innerWidth <= 768 && window.innerWidth > 420;
+
+        // Ring radius in the tilted 3D coordinate space.
+        // Slightly less than orbit-ring radius so orbs sit inside the ring.
+        const R = isMobile ? 120 : isTablet ? 160 : 278;
+        const cardW = isMobile ? 110 : 160;
+        const cardH = isMobile ? 70 : 100;
+
+        container.innerHTML = "";
+
+        PROJECTS.forEach((p, i) => {
+          const angleDeg = (i / PROJECTS.length) * 360 - 90;
+
+          const orb = document.createElement("div");
+          orb.className = "proj-orb";
+          orb.style.width = cardW + "px";
+          orb.style.height = cardH + "px";
+          orb.style.marginLeft = `-${cardW / 2}px`;
+          orb.style.marginTop = `-${cardH / 2}px`;
+          orb.style.transform = `rotateY(${angleDeg}deg) translateZ(${R}px) rotateY(${-angleDeg}deg)`;
+          orb.dataset.id = p.id;
+          orb.dataset.angle = angleDeg;
+          orb.dataset.r = R;
+
+          orb.addEventListener("mouseenter", () => {
+            autoSpin = false;
+            document.getElementById("orbit-ring").classList.add("paused");
+          });
+          orb.addEventListener("mouseleave", () => {
+            autoSpin = true;
+            document.getElementById("orbit-ring").classList.remove("paused");
+          });
+
+          const inner = document.createElement("div");
+          inner.className = "card-inner";
+          inner.setAttribute("role", "button");
+          inner.setAttribute("tabindex", "0");
+          inner.setAttribute("aria-label", p.name + " — " + p.cat);
+          inner.addEventListener("click", () => selectProject(p.id));
+          inner.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              selectProject(p.id);
+              e.preventDefault();
+            }
+          });
+          if (p.thumb) {
+            const img = document.createElement("img");
+            img.src = p.thumb;
+            img.alt = p.name;
+            img.draggable = false;
+            inner.appendChild(img);
+          } else {
+            inner.textContent = p.icon;
+          }
+          orb.append(inner);
+
+          container.appendChild(orb);
+        });
+
+        // Re-apply selected highlight after rebuild (e.g. on resize)
+        if (currentProject) {
+          const sel = container.querySelector(
+            `.proj-orb[data-id="${currentProject.id}"]`,
+          );
+          if (sel) sel.classList.add("selected");
+        }
+      }
+
+      buildOrbs();
+
+      // ── AUTO SPIN ──
+      let spinAngle = 0;
+      let autoSpin = true;
+      let lastSpinTime = null;
+
+      function spinLoop(ts) {
+        if (lastSpinTime !== null && autoSpin) {
+          spinAngle += ((ts - lastSpinTime) / 1000) * (360 / 30);
+        }
+        lastSpinTime = ts;
+        document.querySelectorAll(".proj-orb").forEach((orb) => {
+          const base = parseFloat(orb.dataset.angle);
+          const a = base + spinAngle;
+          const R = parseFloat(orb.dataset.r);
+          orb.style.transform = `rotateY(${a}deg) translateZ(${R}px) rotateY(${-a}deg)`;
+        });
+        requestAnimationFrame(spinLoop);
+      }
+
+      requestAnimationFrame(spinLoop);
+
+      // ── SELECT PROJECT ──
+      function selectProject(id) {
+        const p = PROJECTS.find((x) => x.id === id);
+        if (!p) return;
+        currentProject = p;
+
+        // Float selected orb toward viewer; reset others
+        document
+          .querySelectorAll(".proj-orb")
+          .forEach((el) => el.classList.remove("selected"));
+        const activeOrb = document.querySelector(`.proj-orb[data-id="${id}"]`);
+        if (activeOrb) activeOrb.classList.add("selected");
+
+        const _detailThumb = document.getElementById("detail-thumb");
+        if (p.thumb) {
+          _detailThumb.style.backgroundImage = `url('${p.thumb}')`;
+          _detailThumb.style.backgroundSize = "cover";
+          _detailThumb.style.backgroundPosition = "center";
+          _detailThumb.textContent = "";
+        } else {
+          _detailThumb.style.backgroundImage = "";
+          _detailThumb.textContent = p.icon;
+        }
+        document.getElementById("detail-name").textContent =
+          p.name.toUpperCase();
+        document.getElementById("detail-desc").textContent =
+          p.desc.substring(0, 90) + "…";
+        document.getElementById("detail-cat").textContent = p.cat;
+        document.getElementById("detail-client").textContent = p.client;
+        document.getElementById("detail-date").textContent = p.date;
+
+        const panel = document.getElementById("detail-panel");
+        panel.style.animation = "none";
+        panel.offsetHeight;
+        panel.style.animation = "slideInRight 0.4s ease both";
+      }
+
+      // ── VIEW FULL PROJECT ──
+      document.getElementById("view-full-btn").addEventListener("click", () => {
+        openModal(currentProject);
+      });
+
+      function openModal(p) {
+        const _hero = document.getElementById("modal-hero");
+        const _heroIcon = document.getElementById("modal-hero-icon");
+        if (p.thumb) {
+          _hero.style.backgroundImage = `url('${p.thumb}')`;
+          _hero.style.backgroundSize = "cover";
+          _hero.style.backgroundPosition = "center";
+          _heroIcon.textContent = "";
+        } else {
+          _hero.style.backgroundImage = "";
+          _heroIcon.textContent = p.icon;
+        }
+        document.getElementById("modal-title").textContent =
+          p.name.toUpperCase();
+        document.getElementById("modal-subtitle").textContent =
+          `${p.cat} • ${p.client}`;
+        document.getElementById("modal-desc").textContent = p.desc;
+
+        const grid = document.getElementById("modal-grid");
+        grid.innerHTML = "";
+        [
+          ["CATEGORY", p.cat, null],
+          ["CLIENT", p.client, null],
+          ["COMPLETED", p.date, null],
+          ["STATUS", "✓ Live", "#00ff88"],
+        ].forEach(([lbl, val, color]) => {
+          const card = document.createElement("div");
+          card.className = "modal-meta-card";
+          const l = document.createElement("div");
+          l.className = "label";
+          l.textContent = lbl;
+          const v = document.createElement("div");
+          v.className = "value";
+          v.textContent = val;
+          if (color) v.style.color = color;
+          card.append(l, v);
+          grid.appendChild(card);
+        });
+
+        const tagList = document.getElementById("modal-tags");
+        tagList.innerHTML = "";
+        p.tags.forEach((t) => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = t;
+          tagList.appendChild(span);
+        });
+        document.getElementById("modal-overlay").classList.add("active");
+      }
+
+      function closeModal(e) {
+        if (e.target === document.getElementById("modal-overlay")) {
+          document.getElementById("modal-overlay").classList.remove("active");
+        }
+      }
+
+      // ── CLOCK ──
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("clock-display").textContent =
+          now.toLocaleTimeString("en-US", { hour12: false }) + "  SYS:ONLINE";
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // ── RESIZE ──
+      window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Resize stage wrapper responsively
+        const isMobile = window.innerWidth <= 420;
+        const isTablet = window.innerWidth <= 768 && window.innerWidth > 420;
+        const sw = document.getElementById("stage-wrapper");
+        if (isMobile) {
+          sw.style.width = "280px";
+          sw.style.height = "280px";
+        } else if (isTablet) {
+          sw.style.width = "360px";
+          sw.style.height = "360px";
+        } else {
+          sw.style.width = "620px";
+          sw.style.height = "620px";
+        }
+        buildOrbs();
+      });
+
+      // Init detail with first project
+      selectProject(1);
+    </script>
+  </body>
+</html>
